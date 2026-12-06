@@ -1,0 +1,1284 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Shuvo — Vocab Training</title>
+<style>
+  :root{
+    --bg:#14161a;
+    --bg2:#1a1d23;
+    --panel:#1f232b;
+    --panel2:#262c36;
+    --ink:#e9ebee;
+    --muted:#98a2b3;
+    --line:#343c48;
+    --accent:#f0b429;
+    --accent-ink:#191c20;
+    --good:#3fb950;
+    --bad:#e5534b;
+    --hard:#d29922;
+    --easy:#58a6ff;
+    --good-bg:rgba(63,185,80,.14);
+    --bad-bg:rgba(229,83,75,.14);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic",sans-serif;
+    background:var(--bg);
+    color:var(--ink);
+    min-height:100vh;
+  }
+  header{
+    background:var(--bg2);
+    color:var(--ink);
+    padding:20px 18px 14px;
+    text-align:center;
+    border-bottom:3px solid var(--accent);
+  }
+  header h1{margin:0;font-size:1.5rem;letter-spacing:.02em;font-weight:800}
+  header h1 .acc{color:var(--accent)}
+  header p{margin:5px 0 0;font-size:.86rem;color:var(--muted)}
+  main{max-width:640px;margin:0 auto;padding:14px 14px 30px}
+  /* Tabs */
+  .tabs{display:flex;gap:6px;margin:4px 0 16px;flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px;
+    -webkit-overflow-scrolling:touch;scrollbar-width:none}
+  .tabs::-webkit-scrollbar{display:none}
+  .tab{
+    flex:0 0 auto;border:1.5px solid var(--line);background:var(--panel);color:var(--muted);
+    padding:10px 14px;border-radius:999px;font-size:.86rem;font-weight:700;cursor:pointer;
+    transition:all .15s;white-space:nowrap;font-family:inherit;
+  }
+  .tab.active{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  section{display:none}
+  section.active{display:block}
+  /* Selectors */
+  .levelrow{display:flex;align-items:center;gap:8px;margin:0 0 12px;flex-wrap:wrap}
+  .levelrow .lbl{font-size:.85rem;font-weight:700;color:var(--muted)}
+  .seg{display:inline-flex;background:var(--panel);border:1.5px solid var(--line);border-radius:999px;padding:3px}
+  .seg button{
+    border:none;background:transparent;padding:7px 16px;border-radius:999px;font-size:.88rem;
+    font-weight:700;color:var(--muted);cursor:pointer;font-family:inherit;
+  }
+  .seg button.active{background:var(--accent);color:var(--accent-ink)}
+  /* Progress */
+  .progresswrap{background:var(--panel);border:1.5px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:14px}
+  .progresstext{font-size:.92rem;font-weight:700;color:var(--ink);margin-bottom:8px}
+  .bar{height:10px;background:var(--panel2);border-radius:999px;overflow:hidden}
+  .bar>div{height:100%;background:var(--accent);width:0%;transition:width .3s}
+  /* Flashcard */
+  .flashcard{perspective:1200px;height:330px;margin:6px 0 14px;cursor:pointer;user-select:none}
+  .fc-inner{position:relative;width:100%;height:100%;transition:transform .45s;transform-style:preserve-3d}
+  .flashcard.flipped .fc-inner{transform:rotateY(180deg)}
+  .fc-face{
+    position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;
+    background:var(--panel);border:1.5px solid var(--line);border-radius:16px;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    padding:20px;box-shadow:0 4px 14px rgba(0,0,0,.35);text-align:center;overflow:auto;
+  }
+  .fc-back{transform:rotateY(180deg);justify-content:flex-start;padding-top:26px}
+  .fc-kanji{font-size:7rem;line-height:1.1;font-weight:600;color:var(--ink)}
+  .fc-word{font-size:2.8rem;line-height:1.25;font-weight:700;color:var(--ink);padding:0 8px;overflow-wrap:break-word;max-width:100%}
+  .fc-greword{font-size:2.3rem;line-height:1.25;font-weight:700;color:var(--ink);padding:0 8px;overflow-wrap:break-word;max-width:100%}
+  .fc-badge{
+    position:absolute;top:14px;left:14px;background:var(--panel2);color:var(--accent);
+    font-size:.72rem;font-weight:800;padding:4px 10px;border-radius:999px;letter-spacing:.06em;text-transform:uppercase;
+  }
+  .fc-hint{position:absolute;bottom:14px;font-size:.8rem;color:var(--muted)}
+  .fc-frontromaji{font-size:1.25rem;color:var(--accent);font-weight:700;margin-top:10px;letter-spacing:.04em}
+  .romaji-off .romaji-line{display:none!important}
+  .fc-readings{font-size:1.12rem;line-height:1.7;margin-bottom:6px}
+  .fc-readings .lab{color:var(--accent);font-weight:800;font-size:.82rem;margin-right:6px;letter-spacing:.05em}
+  .fc-meanings{font-size:1.3rem;font-weight:700;color:var(--ink);line-height:1.45;margin:8px 0}
+  .fc-def{font-size:1.12rem;font-weight:600;color:var(--ink);line-height:1.6;margin:8px 0;text-align:left;width:100%}
+  .fc-syn{font-size:.98rem;line-height:1.6;text-align:left;width:100%;color:var(--muted)}
+  .fc-syn .lab{color:var(--accent);font-weight:800;font-size:.8rem;margin-right:6px;letter-spacing:.05em}
+  .fc-strokes{font-size:.88rem;color:var(--muted)}
+  .fc-state{font-size:.85rem;font-weight:700;margin-top:10px;padding:4px 12px;border-radius:999px;background:var(--panel2);color:var(--muted)}
+  .fc-example{background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-top:10px;width:100%;text-align:left}
+  .fc-example .ja{font-size:1.05rem;font-weight:600;line-height:1.6}
+  .fc-example .en{font-size:.9rem;color:var(--muted);margin-top:3px;line-height:1.45}
+  .fc-example .ex-text{font-size:.98rem;line-height:1.55;font-style:italic}
+  ruby rt{font-size:.52em;color:var(--accent);font-weight:600}
+  /* SRS review bar */
+  .reviewbar{display:flex;gap:6px;margin-bottom:10px}
+  .rv-btn{
+    flex:1;border-radius:12px;padding:9px 2px;border:1.5px solid var(--line);background:var(--panel);cursor:pointer;
+    display:flex;flex-direction:column;align-items:center;gap:1px;font-family:inherit;transition:all .12s;color:var(--ink);
+  }
+  .rv-btn:active{transform:scale(.96)}
+  .rv-btn .g{font-weight:800;font-size:.95rem}
+  .rv-btn .iv{font-size:.75rem;color:var(--muted);font-weight:700}
+  .rv-btn.again .g{color:var(--bad)}
+  .rv-btn.hard .g{color:var(--hard)}
+  .rv-btn.good .g{color:var(--good)}
+  .rv-btn.easy .g{color:var(--easy)}
+  /* Buttons */
+  .btnrow{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+  .btn{
+    flex:1;border-radius:12px;padding:13px 8px;font-size:.95rem;font-weight:700;cursor:pointer;
+    background:var(--panel);border:1.5px solid var(--line);color:var(--ink);transition:all .12s;min-width:100px;font-family:inherit;
+  }
+  .btn:active{transform:scale(.97)}
+  .btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  .counter{text-align:center;font-size:.9rem;color:var(--muted);margin:2px 0 10px;font-weight:600}
+  /* Quiz */
+  .quizcard{background:var(--panel);border:1.5px solid var(--line);border-radius:16px;padding:20px 16px;box-shadow:0 4px 14px rgba(0,0,0,.3)}
+  .quiz-word{text-align:center;font-size:2.6rem;font-weight:700;color:var(--ink);line-height:1.25;margin:6px 0 4px;overflow-wrap:break-word}
+  .quiz-def{font-size:1.15rem;line-height:1.65;text-align:left;margin:8px 0 4px}
+  .quiz-clue{font-size:1rem;line-height:1.6;font-style:italic;color:var(--muted);text-align:left;margin:6px 0 4px}
+  .quiz-sub{text-align:center;color:var(--muted);font-size:.92rem;margin-bottom:14px}
+  .opts{display:flex;flex-direction:column;gap:9px}
+  .opt{
+    border:1.5px solid var(--line);background:var(--bg2);border-radius:12px;padding:13px 14px;
+    font-size:1rem;font-weight:600;cursor:pointer;text-align:left;color:var(--ink);transition:all .12s;width:100%;font-family:inherit;
+  }
+  .opt:hover:not(:disabled){border-color:var(--accent)}
+  .opt:disabled{cursor:default;opacity:.92}
+  .opt.correct{background:var(--good-bg);border-color:var(--good);color:var(--good)}
+  .opt.wrong{background:var(--bad-bg);border-color:var(--bad);color:var(--bad)}
+  .scorebar{display:flex;justify-content:space-between;font-size:.9rem;font-weight:700;color:var(--ink);margin-bottom:12px}
+  .feedback{min-height:26px;text-align:center;font-weight:700;margin:12px 0 4px;font-size:1rem}
+  .feedback.good{color:var(--good)} .feedback.bad{color:var(--bad)}
+  .finalscore{text-align:center;padding:16px 0 6px}
+  .finalscore .big{font-size:2rem;font-weight:800;color:var(--accent)}
+  /* Type-in */
+  .typein-input{
+    width:100%;border:2px solid var(--line);border-radius:12px;padding:13px 14px;font-size:1.15rem;
+    font-family:inherit;background:var(--bg2);color:var(--ink);margin-bottom:10px;text-align:center;
+  }
+  .typein-input:focus{outline:none;border-color:var(--accent)}
+  .typein-input.right{border-color:var(--good);background:var(--good-bg)}
+  .typein-input.wrongin{border-color:var(--bad);background:var(--bad-bg)}
+  /* Kana chart */
+  .kchart{background:var(--panel);border:1.5px solid var(--line);border-radius:16px;padding:16px 14px;margin-bottom:14px}
+  .kchart h3{margin:14px 0 8px;font-size:1.05rem;color:var(--accent)}
+  .kchart h3:first-child{margin-top:0}
+  .kchart h4{margin:12px 0 6px;font-size:.9rem;color:var(--muted)}
+  .kgrid{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}
+  .kcell{background:var(--bg2);border:1px solid var(--line);border-radius:9px;padding:7px 2px 5px;text-align:center}
+  .kcell.empty{background:transparent;border-color:transparent}
+  .kcell .kc{font-size:1.45rem;font-weight:600;line-height:1.2}
+  .kcell .kr{font-size:.72rem;color:var(--accent);font-weight:700}
+  /* Login */
+  #login-screen, #signup-screen{
+    position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;padding:18px;
+    background:linear-gradient(150deg,#101216 0%,#1d2129 80%);
+  }
+  .login-card{
+    background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:30px 24px;max-width:370px;width:100%;
+    text-align:center;box-shadow:0 12px 34px rgba(0,0,0,.5);border-bottom:4px solid var(--accent);
+  }
+  .login-card h2{margin:0 0 6px;color:var(--ink);font-size:1.4rem;font-weight:800}
+  .login-card h2 .acc{color:var(--accent)}
+  .login-sub{color:var(--muted);font-size:.92rem;line-height:1.55;margin:0 0 16px}
+  .login-input{
+    width:100%;border:2px solid var(--line);border-radius:12px;padding:13px 14px;font-size:1.05rem;
+    font-family:inherit;background:var(--bg2);color:var(--ink);margin-bottom:10px;
+  }
+  .login-input:focus{outline:none;border-color:var(--accent)}
+  .login-error{min-height:22px;color:var(--bad);font-weight:700;font-size:.9rem;margin:2px 0 8px}
+  .login-success{min-height:22px;color:var(--good);font-weight:700;font-size:.9rem;margin:2px 0 8px}
+  .login-link{background:none;border:none;color:var(--accent);font-weight:700;cursor:pointer;font-size:.95rem;padding:6px;font-family:inherit}
+  .login-link:hover{text-decoration:underline}
+  .login-note{color:var(--muted);font-size:.78rem;margin:10px 0 0;line-height:1.5}
+  #userbar{margin-top:12px;display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap}
+  #user-greet{font-weight:700;font-size:.95rem}
+  #btn-logout{
+    background:var(--panel);color:var(--accent);border:1.5px solid var(--line);border-radius:999px;padding:6px 14px;
+    font-size:.82rem;font-weight:800;cursor:pointer;font-family:inherit;
+  }
+  footer{text-align:center;color:var(--muted);font-size:.8rem;padding:6px 16px 26px;line-height:1.6}
+  .hidden{display:none!important}
+  /* Feedback panel (home screen) */
+  .feedback-panel{
+    background:var(--panel);border:1.5px solid var(--line);border-radius:16px;padding:14px 16px;margin-bottom:14px;
+    box-shadow:0 4px 14px rgba(0,0,0,.3);
+  }
+  .fb-title{font-size:1.08rem;font-weight:800;color:var(--ink);margin-bottom:10px}
+  .fb-cols{display:grid;grid-template-columns:1fr;gap:12px}
+  @media (min-width:560px){ .fb-cols{grid-template-columns:1fr 1fr} }
+  .fb-head{font-weight:800;font-size:.92rem;margin-bottom:5px}
+  .fb-head.good{color:var(--good)}
+  .fb-head.work{color:var(--hard)}
+  .fb-list{margin:0;padding-left:18px}
+  .fb-list li{font-size:.9rem;line-height:1.55;margin-bottom:4px}
+  .fb-list li:last-child{margin-bottom:0}
+</style>
+</head>
+<body>
+<div id="login-screen" class="hidden">
+  <div class="login-card">
+    <h2>Shuvo — <span class="acc">Vocab Training</span></h2>
+    <p class="login-sub">Your decks, your data.<br>Create an account or sign in to keep your repetitions safe on this device.</p>
+    <input type="email" class="login-input" id="login-user" placeholder="Email address" autocomplete="email" autocapitalize="off" spellcheck="false">
+    <input type="password" class="login-input" id="login-pass" placeholder="Password" autocomplete="current-password">
+    <div class="login-success" id="login-success"></div>
+    <div class="login-error" id="login-error"></div>
+    <div class="btnrow"><button class="btn primary" id="btn-signin">Sign in</button></div>
+    <p class="login-sub">New here?<br><button class="login-link" id="link-to-signup">Create a new account →</button></p>
+    <p class="login-note">Accounts live only on this device — your progress is stored in this browser.</p>
+  </div>
+</div>
+<div id="signup-screen" class="hidden">
+  <div class="login-card">
+    <h2>Create your account</h2>
+    <p class="login-sub">Make your own ID with your email and a password.<br>After creating it, you'll go back to the sign-in page to log in.</p>
+    <input type="email" class="login-input" id="signup-user" placeholder="Email address" autocomplete="email" autocapitalize="off" spellcheck="false">
+    <input type="password" class="login-input" id="signup-pass" placeholder="Choose a password" autocomplete="new-password">
+    <input type="password" class="login-input" id="signup-pass2" placeholder="Type the password again" autocomplete="new-password">
+    <div class="login-error" id="signup-error"></div>
+    <div class="btnrow"><button class="btn primary" id="btn-create">Create account</button></div>
+    <p class="login-sub">Already have an account?<br><button class="login-link" id="link-to-login">← Back to sign in</button></p>
+  </div>
+</div>
+<header>
+  <h1>Shuvo — <span class="acc">Vocab Training</span></h1>
+  <p>Kana · Japanese words · GRE words — daily reps, no fluff</p>
+  <div id="userbar" class="hidden">
+    <span id="user-greet"></span>
+    <button id="btn-logout">Log out</button>
+  </div>
+</header>
+<main>
+  <nav class="tabs">
+    <button class="tab active" data-tab="kana">Kana</button>
+    <button class="tab" data-tab="jp">JP Vocab</button>
+    <button class="tab" data-tab="jp-quiz">JP Quiz</button>
+    <button class="tab" data-tab="gre">GRE Cards</button>
+    <button class="tab" data-tab="gre-quiz">GRE Quiz</button>
+    <button class="tab" data-tab="gre-type">GRE Type-In</button>
+  </nav>
+
+  <!-- ============ KANA (SRS) ============ -->
+  <section id="sec-kana" class="active">
+    <div class="feedback-panel" id="feedback-panel">
+      <div class="fb-title">Your feedback</div>
+      <div class="fb-cols">
+        <div class="fb-col">
+          <div class="fb-head good">You're good at</div>
+          <ul class="fb-list" id="fb-good"></ul>
+        </div>
+        <div class="fb-col">
+          <div class="fb-head work">Needs work</div>
+          <ul class="fb-list" id="fb-work"></ul>
+        </div>
+      </div>
+    </div>
+    <div class="levelrow">
+      <span class="lbl">Script:</span>
+      <div class="seg" id="seg-kana">
+        <button data-ktype="hiragana">Hiragana</button>
+        <button data-ktype="katakana">Katakana</button>
+        <button data-ktype="both">Both</button>
+      </div>
+    </div>
+    <div class="btnrow"><button class="btn" id="kana-chart-btn">View kana chart</button></div>
+    <div class="kchart hidden" id="kana-chart">
+      <h3>Hiragana</h3>
+      <div class="kgrid" id="chart-hiragana-basic"></div>
+      <h4>Voiced (dakuten)</h4>
+      <div class="kgrid" id="chart-hiragana-dakuten"></div>
+      <h3>Katakana</h3>
+      <div class="kgrid" id="chart-katakana-basic"></div>
+      <h4>Voiced (dakuten)</h4>
+      <div class="kgrid" id="chart-katakana-dakuten"></div>
+    </div>
+    <div class="progresswrap">
+      <div class="progresstext" id="kn-progress-text">Due: 0 · New: 0 · Known total: 0 / 0</div>
+      <div class="bar"><div id="kn-progress-bar"></div></div>
+    </div>
+    <div class="flashcard" id="kn-flashcard">
+      <div class="fc-inner">
+        <div class="fc-face fc-front">
+          <span class="fc-badge" id="kn-fc-badge"></span>
+          <div class="fc-kanji" id="kn-fc-main">?</div>
+          <div class="fc-hint">Tap to flip</div>
+        </div>
+        <div class="fc-face fc-back">
+          <div class="fc-meanings" id="kn-fc-romaji"></div>
+          <div class="fc-strokes" id="kn-fc-type"></div>
+          <div class="fc-state" id="kn-fc-state"></div>
+        </div>
+      </div>
+    </div>
+    <div class="counter" id="kn-fc-counter"></div>
+    <div class="reviewbar hidden" id="kn-reviewbar">
+      <button class="rv-btn again" data-grade="again"><span class="g">Again</span><span class="iv"></span></button>
+      <button class="rv-btn hard" data-grade="hard"><span class="g">Hard</span><span class="iv"></span></button>
+      <button class="rv-btn good" data-grade="good"><span class="g">Good</span><span class="iv"></span></button>
+      <button class="rv-btn easy" data-grade="easy"><span class="g">Easy</span><span class="iv"></span></button>
+    </div>
+    <div class="btnrow hidden" id="kn-aheadrow"><button class="btn primary" id="kn-btn-ahead">Study ahead anyway</button></div>
+    <div class="btnrow">
+      <button class="btn" id="kn-btn-prev">← Previous</button>
+      <button class="btn" id="kn-btn-shuffle">Shuffle</button>
+      <button class="btn" id="kn-btn-next">Next →</button>
+    </div>
+  </section>
+
+  <!-- ============ JP VOCAB (SRS) ============ -->
+  <section id="sec-jp">
+    <div class="levelrow">
+      <span class="lbl">Set:</span>
+      <div class="seg" id="seg-jp">
+        <button data-set="Starter">Starter</button>
+        <button data-set="Next">Next</button>
+        <button data-set="both">Both</button>
+      </div>
+    </div>
+    <div class="levelrow">
+      <span class="lbl">Romaji:</span>
+      <div class="seg" id="seg-romaji">
+        <button data-romaji="on">On</button>
+        <button data-romaji="off">Off</button>
+      </div>
+    </div>
+    <div class="progresswrap">
+      <div class="progresstext" id="j-progress-text">Due: 0 · New: 0 · Known total: 0 / 0</div>
+      <div class="bar"><div id="j-progress-bar"></div></div>
+    </div>
+    <div class="flashcard" id="j-flashcard">
+      <div class="fc-inner">
+        <div class="fc-face fc-front">
+          <span class="fc-badge" id="j-fc-badge"></span>
+          <div class="fc-word" id="j-fc-main">?</div>
+          <div class="fc-frontromaji romaji-line" id="j-fc-frontromaji"></div>
+          <div class="fc-hint">Tap to flip</div>
+        </div>
+        <div class="fc-face fc-back">
+          <div class="fc-readings" id="j-fc-reading"></div>
+          <div class="fc-readings romaji-line" id="j-fc-romaji"></div>
+          <div class="fc-meanings" id="j-fc-meanings"></div>
+          <div class="fc-example hidden" id="j-fc-example">
+            <div class="ja" id="j-fc-ex-ja"></div>
+            <div class="en" id="j-fc-ex-en"></div>
+          </div>
+          <div class="fc-state" id="j-fc-state"></div>
+        </div>
+      </div>
+    </div>
+    <div class="counter" id="j-fc-counter"></div>
+    <div class="reviewbar hidden" id="j-reviewbar">
+      <button class="rv-btn again" data-grade="again"><span class="g">Again</span><span class="iv"></span></button>
+      <button class="rv-btn hard" data-grade="hard"><span class="g">Hard</span><span class="iv"></span></button>
+      <button class="rv-btn good" data-grade="good"><span class="g">Good</span><span class="iv"></span></button>
+      <button class="rv-btn easy" data-grade="easy"><span class="g">Easy</span><span class="iv"></span></button>
+    </div>
+    <div class="btnrow hidden" id="j-aheadrow"><button class="btn primary" id="j-btn-ahead">Study ahead anyway</button></div>
+    <div class="btnrow">
+      <button class="btn" id="j-btn-prev">← Previous</button>
+      <button class="btn" id="j-btn-shuffle">Shuffle</button>
+      <button class="btn" id="j-btn-next">Next →</button>
+    </div>
+  </section>
+
+  <!-- ============ JP QUIZ ============ -->
+  <section id="sec-jp-quiz">
+    <div class="levelrow">
+      <span class="lbl">Set:</span>
+      <div class="seg" id="seg-jpquiz">
+        <button data-set="Starter">Starter</button>
+        <button data-set="Next">Next</button>
+        <button data-set="both">Both</button>
+      </div>
+    </div>
+    <div class="levelrow">
+      <span class="lbl">Romaji:</span>
+      <div class="seg" id="seg-romaji2">
+        <button data-romaji="on">On</button>
+        <button data-romaji="off">Off</button>
+      </div>
+    </div>
+    <div class="quizcard">
+      <div class="scorebar"><span id="jq-progress">Question 0 / 10</span><span id="jq-score">Score: 0</span></div>
+      <div id="jq-body">
+        <div class="quiz-word" id="jq-word">?</div>
+        <div class="quiz-sub" id="jq-reading"></div>
+        <div class="opts" id="jq-opts"></div>
+        <div class="feedback" id="jq-feedback"></div>
+        <div class="btnrow hidden" id="jq-nextrow"><button class="btn primary" id="jq-next">Next →</button></div>
+      </div>
+      <div id="jq-final" class="finalscore hidden">
+        <div class="big" id="jq-final-text"></div>
+        <p id="jq-final-sub"></p>
+        <div class="btnrow"><button class="btn primary" id="jq-restart">Play again</button></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ GRE CARDS (SRS) ============ -->
+  <section id="sec-gre">
+    <div class="progresswrap">
+      <div class="progresstext" id="g-progress-text">Due: 0 · New: 0 · Known total: 0 / 0</div>
+      <div class="bar"><div id="g-progress-bar"></div></div>
+    </div>
+    <div class="flashcard" id="g-flashcard">
+      <div class="fc-inner">
+        <div class="fc-face fc-front">
+          <span class="fc-badge">GRE</span>
+          <div class="fc-greword" id="g-fc-main">?</div>
+          <div class="fc-hint">Tap to flip</div>
+        </div>
+        <div class="fc-face fc-back">
+          <div class="fc-def" id="g-fc-def"></div>
+          <div class="fc-syn" id="g-fc-syn"></div>
+          <div class="fc-example hidden" id="g-fc-example">
+            <div class="ex-text" id="g-fc-ex-text"></div>
+          </div>
+          <div class="fc-state" id="g-fc-state"></div>
+        </div>
+      </div>
+    </div>
+    <div class="counter" id="g-fc-counter"></div>
+    <div class="reviewbar hidden" id="g-reviewbar">
+      <button class="rv-btn again" data-grade="again"><span class="g">Again</span><span class="iv"></span></button>
+      <button class="rv-btn hard" data-grade="hard"><span class="g">Hard</span><span class="iv"></span></button>
+      <button class="rv-btn good" data-grade="good"><span class="g">Good</span><span class="iv"></span></button>
+      <button class="rv-btn easy" data-grade="easy"><span class="g">Easy</span><span class="iv"></span></button>
+    </div>
+    <div class="btnrow hidden" id="g-aheadrow"><button class="btn primary" id="g-btn-ahead">Study ahead anyway</button></div>
+    <div class="btnrow">
+      <button class="btn" id="g-btn-prev">← Previous</button>
+      <button class="btn" id="g-btn-shuffle">Shuffle</button>
+      <button class="btn" id="g-btn-next">Next →</button>
+    </div>
+  </section>
+
+  <!-- ============ GRE QUIZ ============ -->
+  <section id="sec-gre-quiz">
+    <div class="quizcard">
+      <div class="scorebar"><span id="gq-progress">Question 0 / 10</span><span id="gq-score">Score: 0</span></div>
+      <div id="gq-body">
+        <div class="quiz-word" id="gq-word">?</div>
+        <div class="quiz-sub">What does this word mean?</div>
+        <div class="opts" id="gq-opts"></div>
+        <div class="feedback" id="gq-feedback"></div>
+        <div class="btnrow hidden" id="gq-nextrow"><button class="btn primary" id="gq-next">Next →</button></div>
+      </div>
+      <div id="gq-final" class="finalscore hidden">
+        <div class="big" id="gq-final-text"></div>
+        <p id="gq-final-sub"></p>
+        <div class="btnrow"><button class="btn primary" id="gq-restart">Play again</button></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ GRE TYPE-IN ============ -->
+  <section id="sec-gre-type">
+    <div class="quizcard">
+      <div class="scorebar"><span id="gt-progress">Question 0 / 10</span><span id="gt-score">Score: 0</span></div>
+      <div id="gt-body">
+        <div class="quiz-sub" style="text-align:left;margin-bottom:6px">Which word means this?</div>
+        <div class="quiz-def" id="gt-def"></div>
+        <div class="quiz-clue hidden" id="gt-clue"></div>
+        <input type="text" class="typein-input" id="gt-input" placeholder="Type the word…" autocomplete="off" autocapitalize="off" spellcheck="false">
+        <div class="btnrow"><button class="btn primary" id="gt-check">Check</button></div>
+        <div class="feedback" id="gt-feedback"></div>
+        <div class="btnrow hidden" id="gt-nextrow"><button class="btn primary" id="gt-next">Next →</button></div>
+      </div>
+      <div id="gt-final" class="finalscore hidden">
+        <div class="big" id="gt-final-text"></div>
+        <p id="gt-final-sub"></p>
+        <div class="btnrow"><button class="btn primary" id="gt-restart">Play again</button></div>
+      </div>
+    </div>
+  </section>
+</main>
+<footer>
+  Progress saves on this device (in your browser).<br>
+  Japanese word data: open community dataset · GRE word list: GregMat vocabulary (via hollamad/gregmat_vocab)
+</footer>
+
+<script src="kana-data.js"></script>
+<script src="jp-vocab-data.js"></script>
+<script src="gre-data.js"></script>
+<script>
+(function(){
+"use strict";
+const $ = id => document.getElementById(id);
+const shuffleArr = a => { a = a.slice(); for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; };
+const sample = (arr,n) => shuffleArr(arr).slice(0,n);
+const MIN_MS = 60000, DAY_MS = 86400000;
+/* Safe storage: uses localStorage where the browser allows it, and falls back
+   to in-memory storage where it is blocked (e.g. sandboxed file previews), so
+   the app never dies on a storage error. On a normal page / GitHub Pages,
+   localStorage works and everything persists between visits. */
+const store = (() => {
+  let ls = null;
+  try { const t = '__shuvo_probe__'; window.localStorage.setItem(t, '1'); window.localStorage.removeItem(t); ls = window.localStorage; } catch(e){ ls = null; }
+  const mem = new Map();
+  return {
+    persistent: !!ls,
+    get: k => { try { return ls ? ls.getItem(k) : (mem.has(k) ? mem.get(k) : null); } catch(e){ return mem.has(k) ? mem.get(k) : null; } },
+    set: (k, v) => { try { if(ls) ls.setItem(k, v); else mem.set(k, String(v)); } catch(e){ mem.set(k, String(v)); } },
+    del: k => { try { if(ls) ls.removeItem(k); } catch(e){} mem.delete(k); }
+  };
+})();
+
+/* ================= Local accounts & session (device-local, no server) =================
+   Accounts: localStorage 'shuvo-study-accounts' = { email: {hash, created} }
+   Session:  localStorage 'shuvo-study-session' = email
+   Passwords are stored only as a djb2 hash (never plaintext).
+   ALL progress keys are namespaced per user: 'shuvo-study-<email>-<base>'. */
+const SESSION_KEY = 'shuvo-study-session';
+const ACCOUNTS_KEY = 'shuvo-study-accounts';
+function hashPw(s){
+  let h = 5381;
+  for(let i = 0; i < s.length; i++){ h = ((h << 5) + h + s.charCodeAt(i)) | 0; }
+  return 'h' + (h >>> 0).toString(16);
+}
+function loadAccounts(){
+  try { const o = JSON.parse(store.get(ACCOUNTS_KEY) || '{}'); return (o && typeof o === 'object') ? o : {}; }
+  catch(e){ return {}; }
+}
+function saveAccounts(a){ store.set(ACCOUNTS_KEY, JSON.stringify(a)); }
+let USER = store.get(SESSION_KEY) || null;
+if(USER && !loadAccounts()[USER]) USER = null; // stale session
+function userKey(legacy){ return 'shuvo-study-' + USER + '-' + legacy.replace(/^shuvo-study-/, ''); }
+const LEGACY_KEYS = ['shuvo-study-kana-progress', 'shuvo-study-jp-progress', 'shuvo-study-gre-progress',
+                     'shuvo-study-kana-newday', 'shuvo-study-jp-newday', 'shuvo-study-gre-newday'];
+function adoptLegacy(username){
+  // First account ever created inherits any pre-login progress so nothing is lost.
+  LEGACY_KEYS.forEach(k => {
+    const v = store.get(k);
+    if(v !== null){
+      store.set('shuvo-study-' + username + '-' + k.replace(/^shuvo-study-/, ''), v);
+      store.del(k);
+    }
+  });
+}
+function wireLogin(){
+  const err = msg => { $('login-error').textContent = msg; };
+  const serr = msg => { $('signup-error').textContent = msg; };
+  const userEl = $('login-user'), passEl = $('login-pass');
+  const sUser = $('signup-user'), sPass = $('signup-pass'), sPass2 = $('signup-pass2');
+  const showSignup = () => { $('login-screen').classList.add('hidden'); $('signup-screen').classList.remove('hidden'); };
+  const showLogin = () => { $('signup-screen').classList.add('hidden'); $('login-screen').classList.remove('hidden'); };
+  $('link-to-signup').addEventListener('click', () => { err(''); showSignup(); });
+  $('link-to-login').addEventListener('click', () => { serr(''); showLogin(); });
+  $('btn-create').addEventListener('click', () => {
+    const u = sUser.value.trim().toLowerCase(), p = sPass.value, p2 = sPass2.value;
+    if(!u || !p) return serr('Please enter your email and a password.');
+    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(u)) return serr('That email address does not look right — please check it.');
+    if(p.length < 4) return serr('Password needs at least 4 characters.');
+    if(p !== p2) return serr('The two passwords do not match — please type them again.');
+    const accounts = loadAccounts();
+    if(accounts[u]) return serr('An account with this email already exists — go back and sign in instead.');
+    const first = Object.keys(accounts).length === 0;
+    accounts[u] = { hash: hashPw(u + ':' + p), created: Date.now() };
+    saveAccounts(accounts);
+    if(first) adoptLegacy(u);
+    // Account made — back to the sign-in page to log in (no auto sign-in).
+    sUser.value = ''; sPass.value = ''; sPass2.value = ''; serr('');
+    userEl.value = u; passEl.value = '';
+    err('');
+    $('login-success').textContent = 'Account created. Now sign in with your email and password.';
+    showLogin();
+    passEl.focus();
+  });
+  $('btn-signin').addEventListener('click', () => {
+    const u = userEl.value.trim().toLowerCase(), p = passEl.value;
+    if(!u || !p) return err('Please enter your email and password.');
+    const accounts = loadAccounts();
+    if(!accounts[u]) return err("No account with this email yet — tap “Create a new account” first.");
+    if(accounts[u].hash !== hashPw(u + ':' + p)) return err('Wrong password — please try again.');
+    store.set(SESSION_KEY, u);
+    location.reload();
+  });
+  [userEl, passEl].forEach(el => el.addEventListener('keydown', e => { if(e.key === 'Enter') $('btn-signin').click(); }));
+  [sUser, sPass, sPass2].forEach(el => el.addEventListener('keydown', e => { if(e.key === 'Enter') $('btn-create').click(); }));
+}
+if(!USER){
+  $('login-screen').classList.remove('hidden');
+  wireLogin();
+  return; // app initialises after sign-in (page reloads with a session)
+}
+$('userbar').classList.remove('hidden');
+$('user-greet').textContent = 'Welcome back, ' + USER;
+$('btn-logout').addEventListener('click', () => {
+  store.del(SESSION_KEY);
+  location.reload();
+});
+
+/* ---------- Per-user review log: every SRS grade press ---------- */
+function logReview(deck, id, grade){
+  const key = userKey('shuvo-study-reviewlog');
+  let log = [];
+  try { const a = JSON.parse(store.get(key) || '[]'); if(Array.isArray(a)) log = a; } catch(e){ log = []; }
+  log.push({ ts: Date.now(), deck: deck, id: id, grade: grade });
+  if(log.length > 2000) log = log.slice(-2000);
+  store.set(key, JSON.stringify(log));
+}
+function loadReviewLog(){
+  try { const a = JSON.parse(store.get(userKey('shuvo-study-reviewlog')) || '[]'); return Array.isArray(a) ? a : []; }
+  catch(e){ return []; }
+}
+function readStore(legacy){
+  try { const o = JSON.parse(store.get(userKey(legacy)) || '{}'); return (o && typeof o === 'object') ? o : {}; }
+  catch(e){ return {}; }
+}
+
+/* ================= SRS engine (simplified SM-2, Anki-style) =================
+   Per-card state: { s:'learn'|'review', ease, ivl (days), due (ms timestamp) }
+   New card:  Again -> learn, due +10min | Hard -> review 1d | Good -> review 3d | Easy -> review 7d
+   Learning:  Again -> due +10min | Hard -> 1d | Good -> 3d | Easy -> 7d (graduates to review)
+   Review:    Again -> learn, due +10min, ease -0.20 (min 1.3)
+              Hard  -> ivl x1.2 (at least ivl+1d), ease -0.15 (min 1.3)
+              Good  -> ivl x ease (ease starts 2.5)
+              Easy  -> ivl x ease x 1.3, ease +0.15
+   Interval cap: 180 days. New cards per day: 20 per deck. */
+function fmtIvl(days){
+  if(days < 1){
+    const mins = Math.round(days*1440);
+    if(mins <= 10) return '<10m';
+    if(mins < 60) return mins + 'm';
+    return Math.round(mins/60) + 'h';
+  }
+  if(days < 60){
+    const d = Math.round(days*10)/10;
+    return (Number.isInteger(d) ? d : d.toFixed(1)) + 'd';
+  }
+  const mo = Math.round(days/30*10)/10;
+  return (Number.isInteger(mo) ? mo : mo.toFixed(1)) + 'mo';
+}
+function nextState(st, grade, now){
+  const ease = (st && st.ease) ? st.ease : 2.5;
+  if(!st || st.s === 'learn'){
+    switch(grade){
+      case 'again': return { s:'learn',  ease:ease, ivl:10/1440, due: now + 10*MIN_MS };
+      case 'hard':  return { s:'review', ease:ease, ivl:1, due: now + 1*DAY_MS };
+      case 'good':  return { s:'review', ease:ease, ivl:3, due: now + 3*DAY_MS };
+      case 'easy':  return { s:'review', ease:ease, ivl:7, due: now + 7*DAY_MS };
+    }
+  }
+  const ivl = st.ivl || 1;
+  switch(grade){
+    case 'again': return { s:'learn', ease:Math.max(1.3, ease-0.20), ivl:10/1440, due: now + 10*MIN_MS };
+    case 'hard': { const ni = Math.min(180, Math.max(ivl*1.2, ivl+1)); return { s:'review', ease:Math.max(1.3, ease-0.15), ivl:ni, due: now + ni*DAY_MS }; }
+    case 'good': { const ni = Math.min(180, ivl*ease); return { s:'review', ease:ease, ivl:ni, due: now + ni*DAY_MS }; }
+    case 'easy': { const ni = Math.min(180, ivl*ease*1.3); return { s:'review', ease:ease+0.15, ivl:ni, due: now + ni*DAY_MS }; }
+  }
+}
+function todayStr(){
+  const d = new Date();
+  return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+}
+function loadStore(storeKey){
+  let raw = {};
+  try { raw = JSON.parse(store.get(storeKey) || '{}'); } catch(e){ raw = {}; }
+  if(!raw || typeof raw !== 'object') raw = {};
+  // Migrate old know/learning marks: known -> review, 3d interval, due in 3 days; learning -> new (dropped)
+  const now = Date.now();
+  let changed = false;
+  for(const k of Object.keys(raw)){
+    if(typeof raw[k] === 'string'){
+      changed = true;
+      if(raw[k] === 'known') raw[k] = { s:'review', ease:2.5, ivl:3, due: now + 3*DAY_MS };
+      else delete raw[k];
+    }
+  }
+  if(changed) store.set(storeKey, JSON.stringify(raw));
+  return raw;
+}
+
+/* ---------- SRS deck factory (shared by Kana, JP Vocab & GRE decks) ---------- */
+function createDeck(cfg){
+  const state = loadStore(cfg.storeKey);
+  const save = () => store.set(cfg.storeKey, JSON.stringify(state));
+  const newCount = () => {
+    try { const o = JSON.parse(store.get(cfg.newDayKey) || '{}'); return o.date === todayStr() ? (o.count || 0) : 0; }
+    catch(e){ return 0; }
+  };
+  const bumpNew = () => store.set(cfg.newDayKey, JSON.stringify({ date: todayStr(), count: newCount() + 1 }));
+  let queue = [], pos = 0, flipped = false;
+
+  function counts(){
+    const now = Date.now();
+    const items = cfg.pool();
+    let due = 0, fresh = 0, known = 0;
+    for(const it of items){
+      const s = state[cfg.keyOf(it)];
+      if(!s) fresh++;
+      else if(s.due <= now) due++;
+      if(s && s.s === 'review') known++;
+    }
+    const newAvail = Math.min(fresh, Math.max(0, 20 - newCount()));
+    return { due, fresh, newAvail, known, total: items.length };
+  }
+  function updateHeader(){
+    const c = counts();
+    cfg.els.ptext.textContent = 'Due: ' + c.due + ' · New: ' + c.newAvail + ' · Known total: ' + c.known + ' / ' + c.total;
+    cfg.els.pbar.style.width = c.total ? (c.known/c.total*100) + '%' : '0%';
+  }
+  function buildSession(ahead){
+    const now = Date.now();
+    const items = cfg.pool();
+    if(ahead){
+      queue = items
+        .filter(it => { const s = state[cfg.keyOf(it)]; return s && s.due > now; })
+        .sort((a,b) => state[cfg.keyOf(a)].due - state[cfg.keyOf(b)].due)
+        .slice(0, 10);
+    } else {
+      const due = items
+        .filter(it => { const s = state[cfg.keyOf(it)]; return s && s.due <= now; })
+        .sort((a,b) => state[cfg.keyOf(a)].due - state[cfg.keyOf(b)].due);
+      const allowance = Math.max(0, 20 - newCount());
+      const fresh = items.filter(it => !state[cfg.keyOf(it)]).slice(0, allowance);
+      queue = due.concat(fresh);
+    }
+    pos = 0; flipped = false;
+    render();
+  }
+  function render(){
+    cfg.els.card.classList.toggle('flipped', flipped);
+    updateHeader();
+    if(!queue.length){
+      cfg.fillEmpty();
+      cfg.els.counter.textContent = 'Nothing due right now.';
+      cfg.els.reviewbar.classList.add('hidden');
+      cfg.els.aheadrow.classList.remove('hidden');
+      return;
+    }
+    cfg.els.aheadrow.classList.add('hidden');
+    const it = queue[pos];
+    cfg.fill(it, state[cfg.keyOf(it)]);
+    cfg.els.counter.textContent = 'Card ' + (pos+1) + ' / ' + queue.length + ' in this session';
+    cfg.els.reviewbar.classList.toggle('hidden', !flipped);
+    if(flipped){
+      const now = Date.now();
+      const cur = state[cfg.keyOf(it)] || null;
+      cfg.els.reviewbar.querySelectorAll('.rv-btn').forEach(b => {
+        const ns = nextState(cur, b.dataset.grade, now);
+        b.querySelector('.iv').textContent = fmtIvl((ns.due - now)/DAY_MS);
+      });
+    }
+  }
+  function grade(g){
+    if(!queue.length) return;
+    const it = queue[pos];
+    const key = cfg.keyOf(it);
+    const wasNew = !state[key];
+    state[key] = nextState(state[key] || null, g, Date.now());
+    save();
+    if(cfg.onGrade) cfg.onGrade(g, it);
+    if(wasNew) bumpNew();
+    queue.splice(pos, 1);
+    if(g === 'again') queue.push(it); // failed cards come back later in the session
+    if(pos >= queue.length) pos = Math.max(0, queue.length - 1);
+    flipped = false;
+    if(!queue.length) buildSession(false); else render();
+  }
+  cfg.els.card.addEventListener('click', () => { if(queue.length){ flipped = !flipped; render(); } });
+  cfg.els.prev.addEventListener('click', () => { if(queue.length){ pos = (pos-1+queue.length)%queue.length; flipped = false; render(); } });
+  cfg.els.next.addEventListener('click', () => { if(queue.length){ pos = (pos+1)%queue.length; flipped = false; render(); } });
+  cfg.els.shuffle.addEventListener('click', () => { queue = shuffleArr(queue); pos = 0; flipped = false; render(); });
+  cfg.els.reviewbar.querySelectorAll('.rv-btn').forEach(b => b.addEventListener('click', () => grade(b.dataset.grade)));
+  cfg.els.ahead.addEventListener('click', () => buildSession(true));
+  return { rebuild: () => buildSession(false) };
+}
+
+/* ---------- Tabs ---------- */
+document.querySelectorAll('.tab').forEach(t=>{
+  t.addEventListener('click', ()=>{
+    document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active', x===t));
+    document.querySelectorAll('main section').forEach(s=>s.classList.remove('active'));
+    $('sec-'+t.dataset.tab).classList.add('active');
+  });
+});
+
+/* ---------- Furigana helpers ---------- */
+function escHtml(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function furiToHtml(furi){
+  return escHtml(furi).replace(/\{([^|{}]+)\|([^|{}]+)\}/g, '<ruby>$1<rt>$2</rt></ruby>');
+}
+function stateText(st){
+  return !st ? 'New card' : st.s === 'learn' ? 'Learning step' : 'Review · interval ' + fmtIvl(st.ivl);
+}
+
+/* ---------- Selector state (per user) ---------- */
+let kanaType = store.get(userKey('shuvo-study-kana-type')) || 'both';
+if(!['hiragana','katakana','both'].includes(kanaType)) kanaType = 'both';
+let jpSet = store.get(userKey('shuvo-study-jp-set')) || 'both';
+if(!['Starter','Next','both'].includes(jpSet)) jpSet = 'both';
+let romajiOn = store.get(userKey('shuvo-study-romaji')) !== 'off';
+const kanaPool = () => KANA.filter(k => kanaType==='both' || k.type===kanaType);
+const jpPool = () => JP_VOCAB.filter(v => jpSet==='both' || v.set===jpSet);
+
+/* ---------- Kana deck ---------- */
+const kanaDeck = createDeck({
+  storeKey: userKey('shuvo-study-kana-progress'),
+  newDayKey: userKey('shuvo-study-kana-newday'),
+  onGrade: (g, it) => { logReview('kana', it.kana, g); renderFeedback(); },
+  pool: kanaPool,
+  keyOf: k => k.kana,
+  els: {
+    card: $('kn-flashcard'), counter: $('kn-fc-counter'),
+    ptext: $('kn-progress-text'), pbar: $('kn-progress-bar'),
+    reviewbar: $('kn-reviewbar'), aheadrow: $('kn-aheadrow'), ahead: $('kn-btn-ahead'),
+    prev: $('kn-btn-prev'), next: $('kn-btn-next'), shuffle: $('kn-btn-shuffle')
+  },
+  fill(k, st){
+    const label = (k.type === 'hiragana' ? 'Hiragana' : 'Katakana') + (k.group === 'dakuten' ? ' · voiced' : '');
+    $('kn-fc-badge').textContent = label;
+    $('kn-fc-main').textContent = k.kana;
+    $('kn-fc-romaji').textContent = k.romaji;
+    $('kn-fc-type').textContent = label;
+    $('kn-fc-state').textContent = stateText(st);
+  },
+  fillEmpty(){
+    $('kn-fc-badge').textContent = '';
+    $('kn-fc-main').textContent = '—';
+    $('kn-fc-romaji').textContent = 'All caught up.';
+    $('kn-fc-type').textContent = 'Come back tomorrow for more reviews.';
+    $('kn-fc-state').textContent = 'Done for now';
+  }
+});
+
+/* ---------- JP Vocab deck ---------- */
+const jpDeck = createDeck({
+  storeKey: userKey('shuvo-study-jp-progress'),
+  newDayKey: userKey('shuvo-study-jp-newday'),
+  onGrade: (g, it) => { logReview('jp', it.word + '|' + it.reading, g); renderFeedback(); },
+  pool: jpPool,
+  keyOf: v => v.word + '|' + v.reading,
+  els: {
+    card: $('j-flashcard'), counter: $('j-fc-counter'),
+    ptext: $('j-progress-text'), pbar: $('j-progress-bar'),
+    reviewbar: $('j-reviewbar'), aheadrow: $('j-aheadrow'), ahead: $('j-btn-ahead'),
+    prev: $('j-btn-prev'), next: $('j-btn-next'), shuffle: $('j-btn-shuffle')
+  },
+  fill(v, st){
+    $('j-fc-badge').textContent = v.set;
+    $('j-fc-main').textContent = v.word;
+    $('j-fc-frontromaji').textContent = v.romaji || '';
+    $('j-fc-reading').innerHTML = '<span class="lab">READING</span>' + escHtml(v.reading);
+    $('j-fc-romaji').innerHTML = '<span class="lab">ROMAJI</span>' + escHtml(v.romaji || '—');
+    $('j-fc-meanings').textContent = v.meanings.join('; ');
+    if(v.example){
+      $('j-fc-example').classList.remove('hidden');
+      if(v.example.furi) $('j-fc-ex-ja').innerHTML = furiToHtml(v.example.furi);
+      else $('j-fc-ex-ja').textContent = v.example.ja;
+      $('j-fc-ex-en').textContent = v.example.en;
+    } else $('j-fc-example').classList.add('hidden');
+    $('j-fc-state').textContent = stateText(st);
+  },
+  fillEmpty(){
+    $('j-fc-badge').textContent = '';
+    $('j-fc-main').textContent = '—';
+    $('j-fc-frontromaji').textContent = '';
+    $('j-fc-reading').textContent = ''; $('j-fc-romaji').textContent = '';
+    $('j-fc-meanings').textContent = 'All caught up.';
+    $('j-fc-example').classList.add('hidden');
+    $('j-fc-state').textContent = 'Done for now';
+  }
+});
+
+/* ---------- GRE deck ---------- */
+const greDeck = createDeck({
+  storeKey: userKey('shuvo-study-gre-progress'),
+  newDayKey: userKey('shuvo-study-gre-newday'),
+  onGrade: (g, it) => { logReview('gre', it.word, g); renderFeedback(); },
+  pool: () => GRE_WORDS,
+  keyOf: w => w.word,
+  els: {
+    card: $('g-flashcard'), counter: $('g-fc-counter'),
+    ptext: $('g-progress-text'), pbar: $('g-progress-bar'),
+    reviewbar: $('g-reviewbar'), aheadrow: $('g-aheadrow'), ahead: $('g-btn-ahead'),
+    prev: $('g-btn-prev'), next: $('g-btn-next'), shuffle: $('g-btn-shuffle')
+  },
+  fill(w, st){
+    $('g-fc-main').textContent = w.word;
+    $('g-fc-def').textContent = w.definition;
+    $('g-fc-syn').innerHTML = '<span class="lab">SYNONYMS</span>' + escHtml(w.synonyms.length ? w.synonyms.join(', ') : '—');
+    if(w.example){
+      $('g-fc-example').classList.remove('hidden');
+      $('g-fc-ex-text').textContent = w.example;
+    } else $('g-fc-example').classList.add('hidden');
+    $('g-fc-state').textContent = stateText(st);
+  },
+  fillEmpty(){
+    $('g-fc-main').textContent = '—';
+    $('g-fc-def').textContent = 'All caught up.';
+    $('g-fc-syn').textContent = '';
+    $('g-fc-example').classList.add('hidden');
+    $('g-fc-state').textContent = 'Done for now';
+  }
+});
+
+/* ---------- Selectors ---------- */
+function syncSeg(id, attr, val){
+  document.querySelectorAll('#'+id+' button').forEach(b => b.classList.toggle('active', b.dataset[attr] === val));
+}
+function setKanaType(t){
+  kanaType = t;
+  store.set(userKey('shuvo-study-kana-type'), t);
+  syncSeg('seg-kana', 'ktype', t);
+  kanaDeck.rebuild();
+}
+function setJpSet(s){
+  jpSet = s;
+  store.set(userKey('shuvo-study-jp-set'), s);
+  syncSeg('seg-jp', 'set', s);
+  syncSeg('seg-jpquiz', 'set', s);
+  jpDeck.rebuild();
+  startJpQuiz();
+}
+function setRomaji(on){
+  romajiOn = on;
+  store.set(userKey('shuvo-study-romaji'), on ? 'on' : 'off');
+  document.body.classList.toggle('romaji-off', !on);
+  syncSeg('seg-romaji', 'romaji', on ? 'on' : 'off');
+  syncSeg('seg-romaji2', 'romaji', on ? 'on' : 'off');
+  if(jq && jq.questions.length && jq.idx < jq.questions.length) renderJpQuestion();
+}
+document.querySelectorAll('#seg-kana button').forEach(b => b.addEventListener('click', () => setKanaType(b.dataset.ktype)));
+document.querySelectorAll('#seg-jp button, #seg-jpquiz button').forEach(b => b.addEventListener('click', () => setJpSet(b.dataset.set)));
+document.querySelectorAll('#seg-romaji button, #seg-romaji2 button').forEach(b => b.addEventListener('click', () => setRomaji(b.dataset.romaji === 'on')));
+syncSeg('seg-kana', 'ktype', kanaType);
+syncSeg('seg-jp', 'set', jpSet);
+syncSeg('seg-jpquiz', 'set', jpSet);
+document.body.classList.toggle('romaji-off', !romajiOn);
+syncSeg('seg-romaji', 'romaji', romajiOn ? 'on' : 'off');
+syncSeg('seg-romaji2', 'romaji', romajiOn ? 'on' : 'off');
+kanaDeck.rebuild();
+jpDeck.rebuild();
+greDeck.rebuild();
+
+/* ---------- Kana chart ---------- */
+function buildChart(elId, type, group){
+  const items = KANA.filter(k => k.type === type && k.group === group);
+  const maxRow = Math.max.apply(null, items.map(k => k.row));
+  const box = $(elId);
+  box.innerHTML = '';
+  for(let r = 0; r <= maxRow; r++){
+    for(let c = 0; c < 5; c++){
+      const k = items.find(x => x.row === r && x.col === c);
+      const cell = document.createElement('div');
+      if(k){
+        cell.className = 'kcell';
+        cell.innerHTML = '<div class="kc">' + escHtml(k.kana) + '</div><div class="kr">' + escHtml(k.romaji) + '</div>';
+      } else cell.className = 'kcell empty';
+      box.appendChild(cell);
+    }
+  }
+}
+buildChart('chart-hiragana-basic', 'hiragana', 'basic');
+buildChart('chart-hiragana-dakuten', 'hiragana', 'dakuten');
+buildChart('chart-katakana-basic', 'katakana', 'basic');
+buildChart('chart-katakana-dakuten', 'katakana', 'dakuten');
+$('kana-chart-btn').addEventListener('click', () => {
+  const nowHidden = $('kana-chart').classList.toggle('hidden');
+  $('kana-chart-btn').textContent = nowHidden ? 'View kana chart' : 'Hide kana chart';
+});
+
+/* ---------- JP Quiz (word -> meaning) ---------- */
+let jq = null;
+function buildJpQuestion(){
+  const p = jpPool();
+  const v = p[Math.floor(Math.random()*p.length)];
+  const answer = v.meanings[0];
+  const seen = new Set([answer]);
+  const distractors = [];
+  for(const other of shuffleArr(p)){
+    if(distractors.length>=3) break;
+    if(other.word===v.word && other.reading===v.reading) continue;
+    const val = other.meanings[0];
+    if(val && !seen.has(val)){ seen.add(val); distractors.push(val); }
+  }
+  return { word: v.word, reading: v.reading, romaji: v.romaji, answer, options: shuffleArr([answer].concat(distractors)) };
+}
+function startJpQuiz(){
+  jq = { idx:0, score:0, answered:false, questions:[] };
+  const n = Math.min(10, jpPool().length);
+  for(let i=0;i<n;i++) jq.questions.push(buildJpQuestion());
+  $('jq-final').classList.add('hidden');
+  $('jq-body').classList.remove('hidden');
+  renderJpQuestion();
+}
+function renderJpQuestion(){
+  const q = jq.questions[jq.idx];
+  jq.answered = false;
+  $('jq-progress').textContent = 'Question ' + (jq.idx+1) + ' / ' + jq.questions.length;
+  $('jq-score').textContent = 'Score: ' + jq.score;
+  $('jq-word').textContent = q.word;
+  $('jq-reading').textContent = q.reading + (romajiOn && q.romaji ? ' · ' + q.romaji : '') + ' — what does it mean?';
+  $('jq-feedback').textContent = ''; $('jq-feedback').className = 'feedback';
+  $('jq-nextrow').classList.add('hidden');
+  const box = $('jq-opts'); box.innerHTML = '';
+  q.options.forEach(opt=>{
+    const b = document.createElement('button');
+    b.className = 'opt'; b.textContent = opt;
+    b.addEventListener('click', ()=> answerJp(b, opt));
+    box.appendChild(b);
+  });
+}
+function answerJp(btn, opt){
+  if(jq.answered) return;
+  jq.answered = true;
+  const q = jq.questions[jq.idx];
+  document.querySelectorAll('#jq-opts .opt').forEach(b=>{
+    b.disabled = true;
+    if(b.textContent===q.answer) b.classList.add('correct');
+  });
+  if(opt===q.answer){
+    jq.score++;
+    $('jq-feedback').textContent = 'Correct.';
+    $('jq-feedback').className = 'feedback good';
+  } else {
+    btn.classList.add('wrong');
+    $('jq-feedback').textContent = 'Not quite — the answer is: ' + q.answer;
+    $('jq-feedback').className = 'feedback bad';
+  }
+  $('jq-score').textContent = 'Score: ' + jq.score;
+  $('jq-next').textContent = (jq.idx===jq.questions.length-1) ? 'See result →' : 'Next →';
+  $('jq-nextrow').classList.remove('hidden');
+}
+$('jq-next').addEventListener('click', ()=>{
+  if(jq.idx < jq.questions.length-1){ jq.idx++; renderJpQuestion(); }
+  else {
+    $('jq-body').classList.add('hidden');
+    $('jq-final').classList.remove('hidden');
+    $('jq-final-text').textContent = jq.score + ' / ' + jq.questions.length;
+    $('jq-final-sub').textContent = jq.score===jq.questions.length ? 'Perfect round. Clean.' :
+      jq.score>=7 ? 'Strong. Keep the reps going.' : 'Good effort — hit the cards, then run it back.';
+  }
+});
+$('jq-restart').addEventListener('click', startJpQuiz);
+startJpQuiz();
+
+/* ---------- GRE Quiz (word -> definition) ---------- */
+let gq = null;
+function buildGreQuestion(){
+  const w = GRE_WORDS[Math.floor(Math.random()*GRE_WORDS.length)];
+  const answer = w.definition;
+  const seen = new Set([answer]);
+  const distractors = [];
+  for(const other of shuffleArr(GRE_WORDS)){
+    if(distractors.length>=3) break;
+    if(other.word===w.word) continue;
+    const val = other.definition;
+    if(val && !seen.has(val)){ seen.add(val); distractors.push(val); }
+  }
+  return { word: w.word, answer, options: shuffleArr([answer].concat(distractors)) };
+}
+function startGreQuiz(){
+  gq = { idx:0, score:0, answered:false, questions:[] };
+  const n = Math.min(10, GRE_WORDS.length);
+  for(let i=0;i<n;i++) gq.questions.push(buildGreQuestion());
+  $('gq-final').classList.add('hidden');
+  $('gq-body').classList.remove('hidden');
+  renderGreQuestion();
+}
+function renderGreQuestion(){
+  const q = gq.questions[gq.idx];
+  gq.answered = false;
+  $('gq-progress').textContent = 'Question ' + (gq.idx+1) + ' / ' + gq.questions.length;
+  $('gq-score').textContent = 'Score: ' + gq.score;
+  $('gq-word').textContent = q.word;
+  $('gq-feedback').textContent = ''; $('gq-feedback').className = 'feedback';
+  $('gq-nextrow').classList.add('hidden');
+  const box = $('gq-opts'); box.innerHTML = '';
+  q.options.forEach(opt=>{
+    const b = document.createElement('button');
+    b.className = 'opt'; b.textContent = opt;
+    b.addEventListener('click', ()=> answerGre(b, opt));
+    box.appendChild(b);
+  });
+}
+function answerGre(btn, opt){
+  if(gq.answered) return;
+  gq.answered = true;
+  const q = gq.questions[gq.idx];
+  document.querySelectorAll('#gq-opts .opt').forEach(b=>{
+    b.disabled = true;
+    if(b.textContent===q.answer) b.classList.add('correct');
+  });
+  if(opt===q.answer){
+    gq.score++;
+    $('gq-feedback').textContent = 'Correct.';
+    $('gq-feedback').className = 'feedback good';
+  } else {
+    btn.classList.add('wrong');
+    $('gq-feedback').textContent = 'Not quite — the green one is right.';
+    $('gq-feedback').className = 'feedback bad';
+  }
+  $('gq-score').textContent = 'Score: ' + gq.score;
+  $('gq-next').textContent = (gq.idx===gq.questions.length-1) ? 'See result →' : 'Next →';
+  $('gq-nextrow').classList.remove('hidden');
+}
+$('gq-next').addEventListener('click', ()=>{
+  if(gq.idx < gq.questions.length-1){ gq.idx++; renderGreQuestion(); }
+  else {
+    $('gq-body').classList.add('hidden');
+    $('gq-final').classList.remove('hidden');
+    $('gq-final-text').textContent = gq.score + ' / ' + gq.questions.length;
+    $('gq-final-sub').textContent = gq.score===gq.questions.length ? 'Perfect round. Clean.' :
+      gq.score>=7 ? 'Strong. Keep the reps going.' : 'Good effort — hit the cards, then run it back.';
+  }
+});
+$('gq-restart').addEventListener('click', startGreQuiz);
+startGreQuiz();
+
+/* ---------- GRE Type-In (definition -> type the word) ---------- */
+let gt = null;
+function buildTypeQuestion(){
+  const w = GRE_WORDS[Math.floor(Math.random()*GRE_WORDS.length)];
+  let clue = null;
+  if(w.example){
+    const re = new RegExp(w.word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
+    if(re.test(w.example)) clue = 'Example: ' + w.example.replace(re, '_____');
+  }
+  return { word: w.word, definition: w.definition, clue };
+}
+function startTypeQuiz(){
+  gt = { idx:0, score:0, answered:false, questions:[] };
+  const n = Math.min(10, GRE_WORDS.length);
+  for(let i=0;i<n;i++) gt.questions.push(buildTypeQuestion());
+  $('gt-final').classList.add('hidden');
+  $('gt-body').classList.remove('hidden');
+  renderTypeQuestion();
+}
+function renderTypeQuestion(){
+  const q = gt.questions[gt.idx];
+  gt.answered = false;
+  $('gt-progress').textContent = 'Question ' + (gt.idx+1) + ' / ' + gt.questions.length;
+  $('gt-score').textContent = 'Score: ' + gt.score;
+  $('gt-def').textContent = q.definition;
+  if(q.clue){ $('gt-clue').textContent = q.clue; $('gt-clue').classList.remove('hidden'); }
+  else $('gt-clue').classList.add('hidden');
+  $('gt-feedback').textContent = ''; $('gt-feedback').className = 'feedback';
+  $('gt-nextrow').classList.add('hidden');
+  const inp = $('gt-input');
+  inp.value = ''; inp.className = 'typein-input'; inp.disabled = false;
+  $('gt-check').disabled = false;
+  inp.focus();
+}
+function normWord(s){ return (s || '').trim().toLowerCase().replace(/[\s.]+$/, ''); }
+function checkType(){
+  if(!gt || gt.answered) return;
+  gt.answered = true;
+  const q = gt.questions[gt.idx];
+  const inp = $('gt-input');
+  const ok = normWord(inp.value) !== '' && normWord(inp.value) === normWord(q.word);
+  inp.disabled = true;
+  $('gt-check').disabled = true;
+  inp.classList.add(ok ? 'right' : 'wrongin');
+  if(ok){
+    gt.score++;
+    $('gt-feedback').textContent = 'Correct — ' + q.word + '.';
+    $('gt-feedback').className = 'feedback good';
+  } else {
+    $('gt-feedback').textContent = 'The word was: ' + q.word;
+    $('gt-feedback').className = 'feedback bad';
+  }
+  $('gt-score').textContent = 'Score: ' + gt.score;
+  $('gt-next').textContent = (gt.idx===gt.questions.length-1) ? 'See result →' : 'Next →';
+  $('gt-nextrow').classList.remove('hidden');
+}
+$('gt-check').addEventListener('click', checkType);
+$('gt-input').addEventListener('keydown', e => { if(e.key === 'Enter') checkType(); });
+$('gt-next').addEventListener('click', ()=>{
+  if(gt.idx < gt.questions.length-1){ gt.idx++; renderTypeQuestion(); }
+  else {
+    $('gt-body').classList.add('hidden');
+    $('gt-final').classList.remove('hidden');
+    $('gt-final-text').textContent = gt.score + ' / ' + gt.questions.length;
+    $('gt-final-sub').textContent = gt.score===gt.questions.length ? 'Perfect round. Recall is locked in.' :
+      gt.score>=7 ? 'Strong recall. Keep going.' : 'Tough mode — review the cards and try again.';
+  }
+});
+$('gt-restart').addEventListener('click', startTypeQuiz);
+startTypeQuiz();
+
+/* ---------- "Your feedback" panel — computed from the user's own review log ---------- */
+function itemName(deck, id){
+  if(deck === 'kana') return 'Kana 「' + id + '」';
+  if(deck === 'jp') return 'The word 「' + String(id).split('|')[0] + '」';
+  return 'The word “' + id + '”';
+}
+function renderFeedback(){
+  const goodEl = $('fb-good'), workEl = $('fb-work');
+  if(!goodEl || !workEl) return;
+  const log = loadReviewLog();
+  const now = Date.now();
+  const DECKS = [ ['kana', 'Kana'], ['jp', 'Japanese words'], ['gre', 'GRE words'] ];
+  if(log.length < 10){
+    goodEl.innerHTML = '<li>Do a few review sessions and your strengths will show up here.</li>';
+    workEl.innerHTML = '<li>Do your first review session and your weak spots will show up here.</li>';
+    return;
+  }
+  const dayStrOf = ts => { const d = new Date(ts); return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0'); };
+  // Streak: consecutive days (up to today, yesterday as grace) with at least 1 review
+  const days = {};
+  log.forEach(e => { days[dayStrOf(e.ts)] = true; });
+  let streak = 0;
+  const cur = new Date(); cur.setHours(0,0,0,0);
+  if(!days[dayStrOf(cur.getTime())]) cur.setDate(cur.getDate() - 1);
+  while(days[dayStrOf(cur.getTime())]){ streak++; cur.setDate(cur.getDate() - 1); }
+  // Per-deck Again-rate over the last 7 days
+  const since = now - 7*DAY_MS;
+  const stats = {};
+  DECKS.forEach(([d]) => { stats[d] = { total:0, again:0 }; });
+  log.forEach(e => { if(e.ts >= since && stats[e.deck]){ stats[e.deck].total++; if(e.grade === 'again') stats[e.deck].again++; } });
+  const good = [], work = [];
+  if(streak >= 2) good.push(streak + '-day streak — the reps are stacking up.');
+  else if(streak === 1) good.push('You trained today — day 1 of a new streak. Keep it going.');
+  DECKS.forEach(([d, label]) => {
+    const s = stats[d];
+    if(s.total >= 10 && s.again / s.total < 0.15)
+      good.push(label + ' is a strength — only ' + Math.round(s.again / s.total * 100) + '% ‘Again’ in ' + s.total + ' reviews this week.');
+  });
+  // Individual items graded Good/Easy consistently (never Again, at least 4 reviews)
+  const per = {};
+  log.forEach(e => { const k = e.deck + '|' + e.id; const o = per[k] || (per[k] = { deck: e.deck, id: e.id, n:0, again:0, ge:0 }); o.n++; if(e.grade === 'again') o.again++; if(e.grade === 'good' || e.grade === 'easy') o.ge++; });
+  Object.values(per)
+    .filter(x => x.n >= 4 && x.again === 0 && x.ge / x.n >= 0.75)
+    .sort((a, b) => b.n - a.n)
+    .slice(0, 2)
+    .forEach(x => good.push(itemName(x.deck, x.id) + ' is solid — graded Good or Easy every time.'));
+  // Most-lapsed individual items (top 3 by Again count, at least 2 lapses)
+  const lapses = {};
+  log.forEach(e => { if(e.grade === 'again'){ const k = e.deck + '|' + e.id; const o = lapses[k] || (lapses[k] = { deck: e.deck, id: e.id, n: 0 }); o.n++; } });
+  Object.values(lapses)
+    .filter(x => x.n >= 2)
+    .sort((a, b) => b.n - a.n)
+    .slice(0, 3)
+    .forEach(x => work.push(itemName(x.deck, x.id) + ' keeps slipping — it has come back ' + x.n + ' times. A little extra look today will help it stick.'));
+  // Decks with a high Again-rate this week
+  DECKS.forEach(([d, label]) => {
+    const s = stats[d];
+    if(s.total >= 5 && s.again / s.total >= 0.30)
+      work.push(label + ' is tough right now — ' + Math.round(s.again / s.total * 100) + '% came back as ‘Again’ this week. Short daily sessions beat long ones.');
+  });
+  // Decks not touched in 3+ days
+  const created = (loadAccounts()[USER] || {}).created || now;
+  DECKS.forEach(([d, label]) => {
+    let last = 0;
+    log.forEach(e => { if(e.deck === d && e.ts > last) last = e.ts; });
+    if(!last){
+      if(now - created >= 3 * DAY_MS) work.push('You have not opened ' + label + ' yet — it is waiting whenever you are ready.');
+    } else if(now - last >= 3 * DAY_MS){
+      work.push('You have not touched ' + label + ' in ' + Math.floor((now - last) / DAY_MS) + ' days — a short session keeps it fresh.');
+    }
+  });
+  // Heavy load tomorrow (>60 due)
+  const endToday = new Date(); endToday.setHours(0,0,0,0); endToday.setDate(endToday.getDate() + 1);
+  const endTomorrow = endToday.getTime() + DAY_MS;
+  let dueTomorrow = 0;
+  ['shuvo-study-kana-progress', 'shuvo-study-jp-progress', 'shuvo-study-gre-progress'].forEach(lk => {
+    Object.values(readStore(lk)).forEach(s => { if(s && s.due > endToday.getTime() && s.due <= endTomorrow) dueTomorrow++; });
+  });
+  if(dueTomorrow > 60) work.push('Tomorrow is heavy: ' + dueTomorrow + ' cards are due. Doing a few extra today will make tomorrow lighter.');
+  if(!good.length) good.push('Keep reviewing — your strengths will appear here as you train.');
+  if(!work.length) work.push('Nothing worrying right now — nice and steady.');
+  goodEl.innerHTML = good.slice(0, 3).map(t => '<li>' + escHtml(t) + '</li>').join('');
+  workEl.innerHTML = work.slice(0, 3).map(t => '<li>' + escHtml(t) + '</li>').join('');
+}
+renderFeedback();
+document.querySelector('[data-tab="kana"]').addEventListener('click', renderFeedback);
+})();
+</script>
+</body>
+</html>
