@@ -197,6 +197,8 @@
     font-size:.82rem;font-weight:800;cursor:pointer;font-family:inherit;
   }
   footer{text-align:center;color:var(--muted);font-size:.8rem;padding:6px 16px 26px;line-height:1.6}
+  .grouplabel{color:var(--muted);font-size:.85rem;display:flex;align-items:center;gap:8px;justify-content:center}
+  .grouplabel select{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:.9rem}
   footer a{color:var(--accent);text-decoration:none}
   footer a:hover{text-decoration:underline}
   .hidden{display:none!important}
@@ -419,6 +421,9 @@
 
   <!-- ============ GRE CARDS (SRS) ============ -->
   <section id="sec-gre">
+    <div class="segrow"><label class="grouplabel">Vocab Mountain group
+      <select id="g-group-sel"></select></label>
+    </div>
     <div class="progresswrap">
       <div class="progresstext" id="g-progress-text">Due: 0 · New: 0 · Known total: 0 / 0</div>
       <div class="bar"><div id="g-progress-bar"></div></div>
@@ -426,7 +431,7 @@
     <div class="flashcard" id="g-flashcard">
       <div class="fc-inner">
         <div class="fc-face fc-front">
-          <span class="fc-badge">GRE</span>
+          <span class="fc-badge" id="g-fc-badge">GRE</span>
           <div class="fc-greword" id="g-fc-main">?</div>
           <div class="fc-hint">Tap to flip</div>
         </div>
@@ -888,11 +893,12 @@ const jpDeck = createDeck({
 });
 
 /* ---------- GRE deck ---------- */
+let greGroup = store.get(userKey('shuvo-study-gre-group')) || 'all';
 const greDeck = createDeck({
   storeKey: userKey('shuvo-study-gre-progress'),
   newDayKey: userKey('shuvo-study-gre-newday'),
   onGrade: (g, it) => { logReview('gre', it.word, g); renderFeedback(); },
-  pool: () => GRE_WORDS,
+  pool: () => greGroup === 'all' ? GRE_WORDS : GRE_WORDS.filter(w => w.group === +greGroup),
   keyOf: w => w.word,
   els: {
     card: $('g-flashcard'), counter: $('g-fc-counter'),
@@ -901,6 +907,7 @@ const greDeck = createDeck({
     prev: $('g-btn-prev'), next: $('g-btn-next'), shuffle: $('g-btn-shuffle')
   },
   fill(w, st){
+    $('g-fc-badge').textContent = w.group ? 'GRE · Group ' + w.group : 'GRE';
     $('g-fc-main').textContent = w.word;
     $('g-fc-def').textContent = w.definition;
     $('g-fc-syn').innerHTML = '<span class="lab">SYNONYMS</span>' + escHtml(w.synonyms.length ? w.synonyms.join(', ') : '—');
@@ -952,6 +959,19 @@ syncSeg('seg-kana', 'ktype', kanaType);
 syncSeg('seg-jp', 'set', jpSet);
 syncSeg('seg-jpquiz', 'set', jpSet);
 document.body.classList.toggle('romaji-off', !romajiOn);
+/* GRE group selector */
+(() => {
+  const sel = $('g-group-sel');
+  const groups = [...new Set(GRE_WORDS.map(w => w.group).filter(g => g != null))].sort((a,b) => a-b);
+  sel.innerHTML = '<option value="all">All groups (' + GRE_WORDS.length + ' words)</option>' +
+    groups.map(g => '<option value="' + g + '">Group ' + g + '</option>').join('');
+  sel.value = greGroup;
+  sel.addEventListener('change', () => {
+    greGroup = sel.value;
+    store.set(userKey('shuvo-study-gre-group'), greGroup);
+    greDeck.rebuild();
+  });
+})();
 syncSeg('seg-romaji', 'romaji', romajiOn ? 'on' : 'off');
 syncSeg('seg-romaji2', 'romaji', romajiOn ? 'on' : 'off');
 kanaDeck.rebuild();
