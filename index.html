@@ -190,6 +190,8 @@
     font-size:.82rem;font-weight:800;cursor:pointer;font-family:inherit;
   }
   footer{text-align:center;color:var(--muted);font-size:.8rem;padding:6px 16px 26px;line-height:1.6}
+  footer a{color:var(--accent);text-decoration:none}
+  footer a:hover{text-decoration:underline}
   .hidden{display:none!important}
   /* Feedback panel (home screen) */
   .feedback-panel{
@@ -488,7 +490,10 @@
 </main>
 <footer>
   Progress saves on this device (in your browser).<br>
-  Japanese word data: open community dataset · GRE word list: GregMat vocabulary (via hollamad/gregmat_vocab)
+  <span class="srcs">Data sources —
+  Japanese words: <a href="https://github.com/evanclan/OpenJLPT" target="_blank" rel="noopener">OpenJLPT</a> ·
+  GRE words: <a href="https://github.com/hollamad/gregmat_vocab" target="_blank" rel="noopener">GregMat vocabulary deck</a> (list by <a href="https://www.gregmat.com" target="_blank" rel="noopener">GregMat</a>) ·
+  Kana: standard chart</span>
 </footer>
 
 <script src="kana-data.js"></script>
