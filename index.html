@@ -897,7 +897,7 @@ function createDeck(cfg){
   cfg.els.shuffle.addEventListener('click', () => { queue = shuffleArr(queue); pos = 0; flipped = false; render(); });
   cfg.els.reviewbar.querySelectorAll('.rv-btn').forEach(b => b.addEventListener('click', () => grade(b.dataset.grade)));
   cfg.els.ahead.addEventListener('click', () => buildSession(true));
-  return { rebuild: () => buildSession(false) };
+  return { rebuild: () => buildSession(false), covered: () => new Set(Object.keys(state)), keyOf: cfg.keyOf };
 }
 
 /* ---------- Tabs ---------- */
@@ -906,6 +906,9 @@ document.querySelectorAll('.tab').forEach(t=>{
     document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active', x===t));
     document.querySelectorAll('main section').forEach(s=>s.classList.remove('active'));
     $('sec-'+t.dataset.tab).classList.add('active');
+    if(t.dataset.tab==='jp-quiz' && typeof startJpQuiz==='function') startJpQuiz();
+    if(t.dataset.tab==='gre-quiz' && typeof startGreQuiz==='function') startGreQuiz();
+    if(t.dataset.tab==='gre-type' && typeof startTypeQuiz==='function') startTypeQuiz();
   });
 });
 
@@ -1112,9 +1115,16 @@ $('kana-chart-btn').addEventListener('click', () => {
 
 /* ---------- JP Quiz (word -> meaning) ---------- */
 let jq = null;
-function buildJpQuestion(){
+/* Quiz questions come only from cards already covered in the decks. */
+const coveredItems = (deck, items) => { const s = deck.covered(); return items.filter(it => s.has(deck.keyOf(it))); };
+const quizEmpty = (p, msg) => {
+  $(p+'-body').classList.add('hidden');
+  $(p+'-final').classList.remove('hidden');
+  $(p+'-final-text').textContent = 'Nothing to quiz yet';
+  $(p+'-final-sub').textContent = msg;
+};
+function buildJpQuestion(v){
   const p = jpPool();
-  const v = p[Math.floor(Math.random()*p.length)];
   const answer = v.meanings[0];
   const seen = new Set([answer]);
   const distractors = [];
@@ -1128,8 +1138,10 @@ function buildJpQuestion(){
 }
 function startJpQuiz(){
   jq = { idx:0, score:0, answered:false, questions:[] };
-  const n = Math.min(10, jpPool().length);
-  for(let i=0;i<n;i++) jq.questions.push(buildJpQuestion());
+  const covered = shuffleArr(coveredItems(jpDeck, jpPool()));
+  if(!covered.length){ quizEmpty('jq', 'Questions come only from words you have already covered in JP Vocab cards. Study some cards first \u2014 they will appear here automatically.'); return; }
+  const n = Math.min(10, covered.length);
+  for(let i=0;i<n;i++) jq.questions.push(buildJpQuestion(covered[i]));
   $('jq-final').classList.add('hidden');
   $('jq-body').classList.remove('hidden');
   renderJpQuestion();
@@ -1187,8 +1199,7 @@ startJpQuiz();
 
 /* ---------- GRE Quiz (word -> definition) ---------- */
 let gq = null;
-function buildGreQuestion(){
-  const w = GRE_WORDS[Math.floor(Math.random()*GRE_WORDS.length)];
+function buildGreQuestion(w){
   const answer = w.definition;
   const seen = new Set([answer]);
   const distractors = [];
@@ -1202,8 +1213,10 @@ function buildGreQuestion(){
 }
 function startGreQuiz(){
   gq = { idx:0, score:0, answered:false, questions:[] };
-  const n = Math.min(10, GRE_WORDS.length);
-  for(let i=0;i<n;i++) gq.questions.push(buildGreQuestion());
+  const covered = shuffleArr(coveredItems(greDeck, GRE_WORDS));
+  if(!covered.length){ quizEmpty('gq', 'Questions come only from words you have already covered in GRE Cards. Study some cards first \u2014 they will appear here automatically.'); return; }
+  const n = Math.min(10, covered.length);
+  for(let i=0;i<n;i++) gq.questions.push(buildGreQuestion(covered[i]));
   $('gq-final').classList.add('hidden');
   $('gq-body').classList.remove('hidden');
   renderGreQuestion();
@@ -1260,8 +1273,7 @@ startGreQuiz();
 
 /* ---------- GRE Type-In (definition -> type the word) ---------- */
 let gt = null;
-function buildTypeQuestion(){
-  const w = GRE_WORDS[Math.floor(Math.random()*GRE_WORDS.length)];
+function buildTypeQuestion(w){
   let clue = null;
   if(w.example){
     const re = new RegExp(w.word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
@@ -1271,8 +1283,10 @@ function buildTypeQuestion(){
 }
 function startTypeQuiz(){
   gt = { idx:0, score:0, answered:false, questions:[] };
-  const n = Math.min(10, GRE_WORDS.length);
-  for(let i=0;i<n;i++) gt.questions.push(buildTypeQuestion());
+  const covered = shuffleArr(coveredItems(greDeck, GRE_WORDS));
+  if(!covered.length){ quizEmpty('gt', 'Type-In questions come only from words you have already covered in GRE Cards. Study some cards first \u2014 they will appear here automatically.'); return; }
+  const n = Math.min(10, covered.length);
+  for(let i=0;i<n;i++) gt.questions.push(buildTypeQuestion(covered[i]));
   $('gt-final').classList.add('hidden');
   $('gt-body').classList.remove('hidden');
   renderTypeQuestion();
