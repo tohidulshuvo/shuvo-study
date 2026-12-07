@@ -825,7 +825,7 @@ function createDeck(cfg){
       else if(s.due <= now) due++;
       if(s && s.s === 'review') known++;
     }
-    const newAvail = Math.min(fresh, Math.max(0, 20 - newCount()));
+    const newAvail = Math.min(fresh, Math.max(0, 30 - newCount()));
     return { due, fresh, newAvail, known, total: items.length };
   }
   function updateHeader(){
@@ -845,7 +845,7 @@ function createDeck(cfg){
       const due = items
         .filter(it => { const s = state[cfg.keyOf(it)]; return s && s.due <= now; })
         .sort((a,b) => state[cfg.keyOf(a)].due - state[cfg.keyOf(b)].due);
-      const allowance = Math.max(0, 20 - newCount());
+      const allowance = Math.max(0, 30 - newCount());
       const fresh = items.filter(it => !state[cfg.keyOf(it)]).slice(0, allowance);
       queue = due.concat(fresh);
     }
