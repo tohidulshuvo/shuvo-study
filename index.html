@@ -190,6 +190,14 @@
   .login-success{min-height:22px;color:var(--good);font-weight:700;font-size:.9rem;margin:2px 0 8px}
   .login-link{background:none;border:none;color:var(--accent);font-weight:700;cursor:pointer;font-size:.95rem;padding:6px;font-family:inherit}
   .login-link:hover{text-decoration:underline}
+  .auth-logo{width:62px;height:62px;border-radius:15px;display:block;margin:0 auto 8px;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+  .field-label{display:block;text-align:left;font-size:.8rem;font-weight:700;color:var(--muted);margin:12px 0 4px}
+  .pw-wrap{position:relative;margin-bottom:10px}
+  .pw-wrap .login-input{margin-bottom:0;padding-right:62px}
+  .pw-toggle{position:absolute;right:6px;top:50%;transform:translateY(-50%);background:none;border:none;color:var(--accent,#b3546e);font-weight:700;font-size:.82rem;cursor:pointer;padding:6px 8px;font-family:inherit}
+  .field-hint{text-align:left;font-size:.78rem;color:var(--muted);margin:-4px 0 6px}
+  .auth-divider{border:none;border-top:1px solid var(--line);margin:14px 0 4px}
+  .auth-switch{font-size:.92rem;color:var(--muted);margin:8px 0 0}
   .login-note{color:var(--muted);font-size:.78rem;margin:10px 0 0;line-height:1.5}
   #userbar{margin-top:12px;display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap}
   #user-greet{font-weight:700;font-size:.95rem}
@@ -222,27 +230,37 @@
 <body>
 <div id="login-screen" class="hidden">
   <div class="login-card">
+    <img class="auth-logo" src="icon-512.png" alt="">
     <h2>Shuvo — <span class="acc">Vocab Training</span></h2>
     <p class="login-sub">Your decks, your data.<br>Create an account or sign in to keep your repetitions safe in your account.</p>
-    <input type="email" class="login-input" id="login-user" placeholder="Email address" autocomplete="email" autocapitalize="off" spellcheck="false">
-    <input type="password" class="login-input" id="login-pass" placeholder="Password" autocomplete="current-password">
+    <label class="field-label" for="login-user">Email address</label>
+    <input type="email" class="login-input" id="login-user" placeholder="you@example.com" autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false">
+    <label class="field-label" for="login-pass">Password</label>
+    <div class="pw-wrap"><input type="password" class="login-input" id="login-pass" placeholder="Your password" autocomplete="current-password"><button type="button" class="pw-toggle">Show</button></div>
     <div class="login-success" id="login-success"></div>
     <div class="login-error" id="login-error"></div>
     <div class="btnrow"><button class="btn primary" id="btn-signin">Sign in</button></div>
-    <p class="login-sub">New here?<br><button class="login-link" id="link-to-signup">Create a new account →</button></p>
+    <hr class="auth-divider">
+    <p class="auth-switch">New here? <button class="login-link" id="link-to-signup">Create a new account →</button></p>
     <p class="login-note">Accounts are saved online — sign in on any device and your progress follows you.</p>
   </div>
 </div>
 <div id="signup-screen" class="hidden">
   <div class="login-card">
+    <img class="auth-logo" src="icon-512.png" alt="">
     <h2>Create your account</h2>
     <p class="login-sub">Make your own ID with your email and a password.<br>After creating it, you'll go back to the sign-in page to log in.</p>
-    <input type="email" class="login-input" id="signup-user" placeholder="Email address" autocomplete="email" autocapitalize="off" spellcheck="false">
-    <input type="password" class="login-input" id="signup-pass" placeholder="Choose a password" autocomplete="new-password">
-    <input type="password" class="login-input" id="signup-pass2" placeholder="Type the password again" autocomplete="new-password">
+    <label class="field-label" for="signup-user">Email address</label>
+    <input type="email" class="login-input" id="signup-user" placeholder="you@example.com" autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false">
+    <label class="field-label" for="signup-pass">Password</label>
+    <div class="pw-wrap"><input type="password" class="login-input" id="signup-pass" placeholder="Choose a password" autocomplete="new-password"><button type="button" class="pw-toggle">Show</button></div>
+    <p class="field-hint">At least 6 characters.</p>
+    <label class="field-label" for="signup-pass2">Password again</label>
+    <div class="pw-wrap"><input type="password" class="login-input" id="signup-pass2" placeholder="Type the password again" autocomplete="new-password"><button type="button" class="pw-toggle">Show</button></div>
     <div class="login-error" id="signup-error"></div>
     <div class="btnrow"><button class="btn primary" id="btn-create">Create account</button></div>
-    <p class="login-sub">Already have an account?<br><button class="login-link" id="link-to-login">← Back to sign in</button></p>
+    <hr class="auth-divider">
+    <p class="auth-switch">Already have an account? <button class="login-link" id="link-to-login">← Back to sign in</button></p>
   </div>
 </div>
 <header>
@@ -631,6 +649,16 @@ function wireLogin(){
   const showLogin = () => { $('signup-screen').classList.add('hidden'); $('login-screen').classList.remove('hidden'); };
   $('link-to-signup').addEventListener('click', () => { err(''); showSignup(); });
   $('link-to-login').addEventListener('click', () => { serr(''); showLogin(); });
+  document.querySelectorAll('.pw-toggle').forEach(b => b.addEventListener('click', () => {
+    const inp = b.parentElement.querySelector('input');
+    const show = inp.type === 'password';
+    inp.type = show ? 'text' : 'password';
+    b.textContent = show ? 'Hide' : 'Show';
+    inp.focus();
+  }));
+  const enterKey = (el, btn) => { if(el) el.addEventListener('keydown', e => { if(e.key === 'Enter') $(btn).click(); }); };
+  enterKey(userEl, 'btn-signin'); enterKey(passEl, 'btn-signin');
+  enterKey(sUser, 'btn-create'); enterKey(sPass, 'btn-create'); enterKey(sPass2, 'btn-create');
   const friendlyErr = e => {
     const m = (e && e.message) || '';
     if(/already registered|already exists/i.test(m)) return 'An account with this email already exists — go back and sign in instead.';
