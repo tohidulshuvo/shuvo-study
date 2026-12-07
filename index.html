@@ -501,6 +501,13 @@
 
   <!-- ============ GRE TYPE-IN ============ -->
   <section id="sec-gre-type">
+    <div class="levelrow">
+      <span class="lbl">Mode:</span>
+      <div class="seg" id="seg-typein">
+        <button data-mode="gre">GRE words</button>
+        <button data-mode="spelling">My spelling</button>
+      </div>
+    </div>
     <div class="quizcard">
       <div class="scorebar"><span id="gt-progress">Question 0 / 10</span><span id="gt-score">Score: 0</span></div>
       <div id="gt-body">
@@ -1273,6 +1280,79 @@ startGreQuiz();
 
 /* ---------- GRE Type-In (definition -> type the word) ---------- */
 let gt = null;
+/* Personal spelling deck: his own error words first, then common academic spelling traps. */
+const SPELL_WORDS = [
+  { word:'question', definition:'Something you ask to get an answer' },
+  { word:'calculate', definition:'To work out a number or amount by maths' },
+  { word:'formula', definition:'A rule written in symbols, used for calculating something' },
+  { word:'verbal', definition:'Relating to words, especially spoken words' },
+  { word:'quantitative', definition:'Relating to amounts and numbers that can be measured' },
+  { word:'create', definition:'To make something new' },
+  { word:'update', definition:'To make something more modern or add new information' },
+  { word:'include', definition:'To have something as part of a whole' },
+  { word:'improve', definition:'To make something better' },
+  { word:'writing', definition:'The activity of putting words on paper or a screen' },
+  { word:'different', definition:'Not the same as something else' },
+  { word:'material', definition:'The stuff something is made of; also study content' },
+  { word:'scholarship', definition:'Money given to a student to pay for their studies' },
+  { word:'architecture', definition:'The design and style of buildings' },
+  { word:'motivation', definition:'The reason or drive that makes you act' },
+  { word:'because', definition:'For the reason that' },
+  { word:'necessary', definition:'Needed; something that must be done or present' },
+  { word:'separate', definition:'Apart from each other; not joined' },
+  { word:'definitely', definition:'Certainly; without any doubt' },
+  { word:'occurrence', definition:'Something that happens; an incident' },
+  { word:'accommodate', definition:'To provide space or a place to stay for someone' },
+  { word:'embarrass', definition:'To make someone feel shy or ashamed' },
+  { word:'independent', definition:'Free; not controlled or helped by others' },
+  { word:'environment', definition:'The natural world around us; also your surroundings' },
+  { word:'government', definition:'The group of people who rule a country' },
+  { word:'maintenance', definition:'Keeping something in good condition' },
+  { word:'existence', definition:'The state of being real or alive' },
+  { word:'experience', definition:'Knowledge or skill gained from doing something' },
+  { word:'knowledge', definition:'Facts and understanding gained through learning' },
+  { word:'immediately', definition:'Right now; without any delay' },
+  { word:'frequently', definition:'Often; happening many times' },
+  { word:'occasionally', definition:'Sometimes, but not often' },
+  { word:'probably', definition:'Very likely, but not certain' },
+  { word:'completely', definition:'Totally; in every way' },
+  { word:'successfully', definition:'In a way that achieves the desired result' },
+  { word:'convenient', definition:'Easy and useful; fitting your needs' },
+  { word:'sufficient', definition:'Enough for what is needed' },
+  { word:'efficient', definition:'Working well without wasting time or energy' },
+  { word:'essential', definition:'Absolutely necessary; very important' },
+  { word:'available', definition:'Able to be used or obtained' },
+  { word:'specific', definition:'Exact and clearly defined; particular' },
+  { word:'particular', definition:'Special or specific, more than others' },
+  { word:'various', definition:'Several different kinds of' },
+  { word:'similar', definition:'Almost the same, but not exactly' },
+  { word:'analysis', definition:'Careful examination of something to understand it' },
+  { word:'hypothesis', definition:'An idea that is tested through study and experiments' },
+  { word:'significant', definition:'Important; large enough to matter' },
+  { word:'approximately', definition:'Almost exactly; roughly' },
+  { word:'probability', definition:'How likely something is to happen' },
+  { word:'statistics', definition:'The science of collecting and analysing numbers' },
+  { word:'variable', definition:'A quantity that can change; in maths, a letter like x' },
+  { word:'equation', definition:'A statement that two maths expressions are equal' },
+  { word:'arithmetic', definition:'Basic maths: adding, subtracting, multiplying, dividing' },
+  { word:'geometry', definition:'The maths of shapes, lines and angles' },
+  { word:'percentage', definition:'An amount out of 100, written with a % sign' },
+  { word:'parallel', definition:'Lines that run side by side and never meet' },
+  { word:'perpendicular', definition:'At an angle of 90 degrees to something' },
+  { word:'circumference', definition:'The distance around the edge of a circle' },
+  { word:'diameter', definition:'The distance across a circle through its centre' },
+  { word:'integer', definition:'A whole number, positive, negative or zero' },
+  { word:'fraction', definition:'A part of a whole, like one half' },
+  { word:'decimal', definition:'A number with a point, like 2.5' },
+  { word:'exponent', definition:'The small number showing how many times to multiply, as in 2\u00b3' },
+  { word:'sequence', definition:'A series of things in a fixed order' },
+  { word:'coefficient', definition:'The number multiplying a variable, like 3 in 3x' },
+  { word:'numerator', definition:'The top number in a fraction' },
+  { word:'denominator', definition:'The bottom number in a fraction' },
+  { word:'median', definition:'The middle value in a sorted list of numbers' }
+];
+let typeMode = store.get(userKey('shuvo-study-typein-mode')) || 'gre';
+if(!['gre','spelling'].includes(typeMode)) typeMode = 'gre';
 function buildTypeQuestion(w){
   let clue = null;
   if(w.example){
@@ -1283,10 +1363,16 @@ function buildTypeQuestion(w){
 }
 function startTypeQuiz(){
   gt = { idx:0, score:0, answered:false, questions:[] };
-  const covered = shuffleArr(coveredItems(greDeck, GRE_WORDS));
-  if(!covered.length){ quizEmpty('gt', 'Type-In questions come only from words you have already covered in GRE Cards. Study some cards first \u2014 they will appear here automatically.'); return; }
-  const n = Math.min(10, covered.length);
-  for(let i=0;i<n;i++) gt.questions.push(buildTypeQuestion(covered[i]));
+  if(typeMode==='spelling'){
+    const pool = shuffleArr(SPELL_WORDS.slice());
+    const n = Math.min(10, pool.length);
+    for(let i=0;i<n;i++) gt.questions.push(buildTypeQuestion(pool[i]));
+  } else {
+    const covered = shuffleArr(coveredItems(greDeck, GRE_WORDS));
+    if(!covered.length){ quizEmpty('gt', 'Type-In questions come only from words you have already covered in GRE Cards. Study some cards first \u2014 they will appear here automatically.'); return; }
+    const n = Math.min(10, covered.length);
+    for(let i=0;i<n;i++) gt.questions.push(buildTypeQuestion(covered[i]));
+  }
   $('gt-final').classList.add('hidden');
   $('gt-body').classList.remove('hidden');
   renderTypeQuestion();
@@ -1338,9 +1424,18 @@ $('gt-next').addEventListener('click', ()=>{
     $('gt-final-text').textContent = gt.score + ' / ' + gt.questions.length;
     $('gt-final-sub').textContent = gt.score===gt.questions.length ? 'Perfect round. Recall is locked in.' :
       gt.score>=7 ? 'Strong recall. Keep going.' : 'Tough mode — review the cards and try again.';
+    if(typeMode==='spelling') $('gt-final-sub').textContent = gt.score===gt.questions.length ? 'Perfect spelling. Every word nailed.' :
+      gt.score>=7 ? 'Strong. Your weak words are getting fixed.' : 'These are your trap words — run it again tomorrow.';
   }
 });
 $('gt-restart').addEventListener('click', startTypeQuiz);
+document.querySelectorAll('#seg-typein button').forEach(b => b.addEventListener('click', () => {
+  typeMode = b.dataset.mode;
+  store.set(userKey('shuvo-study-typein-mode'), typeMode);
+  document.querySelectorAll('#seg-typein button').forEach(x => x.classList.toggle('active', x === b));
+  startTypeQuiz();
+}));
+document.querySelectorAll('#seg-typein button').forEach(x => x.classList.toggle('active', x.dataset.mode === typeMode));
 startTypeQuiz();
 
 /* ---------- "Your feedback" panel — computed from the user's own review log ---------- */
