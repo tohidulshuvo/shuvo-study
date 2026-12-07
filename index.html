@@ -205,6 +205,11 @@
     background:var(--panel);color:var(--accent);border:1.5px solid var(--line);border-radius:999px;padding:6px 14px;
     font-size:.82rem;font-weight:800;cursor:pointer;font-family:inherit;
   }
+  .refreshrow{margin-top:10px;text-align:center}
+  #btn-refresh{
+    background:var(--accent);color:#14161a;border:none;border-radius:999px;padding:7px 16px;
+    font-size:.85rem;font-weight:800;cursor:pointer;font-family:inherit;
+  }
   footer{text-align:center;color:var(--muted);font-size:.8rem;padding:6px 16px 26px;line-height:1.6}
   .grouplabel{color:var(--muted);font-size:.85rem;display:flex;align-items:center;gap:8px;justify-content:center}
   .grouplabel select{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:.9rem}
@@ -270,6 +275,7 @@
     <span id="user-greet"></span>
     <button id="btn-logout">Log out</button>
   </div>
+  <div class="refreshrow"><button id="btn-refresh" type="button">↻ Refresh — get the latest version</button></div>
 </header>
 <main>
   <nav class="tabs">
@@ -717,6 +723,13 @@ function wireLogin(){
   [userEl, passEl].forEach(el => el.addEventListener('keydown', e => { if(e.key === 'Enter') $('btn-signin').click(); }));
   [sUser, sPass, sPass2].forEach(el => el.addEventListener('keydown', e => { if(e.key === 'Enter') $('btn-create').click(); }));
 }
+/* Refresh button: reload with a cache-busting query so the home-screen
+   app always fetches the newest published version; clean the URL after.
+   Registered before the sign-in early-return so it works on both screens. */
+if(/[?&]v=\d+/.test(location.search)) history.replaceState(null, '', location.pathname);
+$('btn-refresh').addEventListener('click', () => {
+  location.replace(location.pathname + '?v=' + Date.now());
+});
 if(!USER){
   $('login-screen').classList.remove('hidden');
   wireLogin();
