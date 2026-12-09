@@ -101,6 +101,9 @@
   .fc-def{font-size:1.12rem;font-weight:600;color:var(--ink);line-height:1.6;margin:8px 0;text-align:left;width:100%}
   .fc-syn{font-size:.98rem;line-height:1.6;text-align:left;width:100%;color:var(--muted)}
   .fc-syn .lab{color:var(--accent);font-weight:800;font-size:.8rem;margin-right:6px;letter-spacing:.05em}
+  .fc-root{font-size:.98rem;line-height:1.6;text-align:left;width:100%;color:var(--ink);background:var(--bg2);border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:8px;padding:8px 12px;margin:6px 0 10px}
+  .fc-root .lab{color:var(--accent);font-weight:800;font-size:.8rem;margin-right:6px;letter-spacing:.05em}
+  .fc-root .fam{color:var(--muted)}
   .fc-strokes{font-size:.88rem;color:var(--muted)}
   .fc-state{font-size:.85rem;font-weight:700;margin-top:10px;padding:4px 12px;border-radius:999px;background:var(--panel2);color:var(--muted)}
   .fc-example{background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-top:10px;width:100%;text-align:left}
@@ -463,6 +466,7 @@
         </div>
         <div class="fc-face fc-back">
           <div class="fc-def" id="g-fc-def"></div>
+          <div class="fc-root hidden" id="g-fc-root"></div>
           <div class="fc-syn" id="g-fc-syn"></div>
           <div class="fc-example hidden" id="g-fc-example">
             <div class="ex-text" id="g-fc-ex-text"></div>
@@ -1021,6 +1025,8 @@ const jpDeck = createDeck({
 });
 
 /* ---------- GRE deck ---------- */
+const greRootFamily = {};
+GRE_WORDS.forEach(w => { if(w.rootKey){ (greRootFamily[w.rootKey] = greRootFamily[w.rootKey] || []).push(w.word); } });
 let greGroup = store.get(userKey('shuvo-study-gre-group')) || 'all';
 const greDeck = createDeck({
   storeKey: userKey('shuvo-study-gre-progress'),
@@ -1038,6 +1044,13 @@ const greDeck = createDeck({
     $('g-fc-badge').textContent = w.group ? 'GRE · Group ' + w.group : 'GRE';
     $('g-fc-main').textContent = w.word;
     $('g-fc-def').textContent = w.definition;
+    const rEl = $('g-fc-root');
+    if(w.root){
+      rEl.classList.remove('hidden');
+      const fam = w.rootKey ? (greRootFamily[w.rootKey] || []).filter(x => x !== w.word).slice(0, 4) : [];
+      rEl.innerHTML = '<span class="lab">ROOT</span>' + escHtml(w.root) +
+        (fam.length ? '<br><span class="lab">FAMILY</span><span class="fam">' + escHtml(fam.join(', ')) + '</span>' : '');
+    } else rEl.classList.add('hidden');
     $('g-fc-syn').innerHTML = '<span class="lab">SYNONYMS</span>' + escHtml(w.synonyms.length ? w.synonyms.join(', ') : '—');
     if(w.example){
       $('g-fc-example').classList.remove('hidden');
@@ -1048,6 +1061,7 @@ const greDeck = createDeck({
   fillEmpty(){
     $('g-fc-main').textContent = '—';
     $('g-fc-def').textContent = 'All caught up.';
+    $('g-fc-root').classList.add('hidden');
     $('g-fc-syn').textContent = '';
     $('g-fc-example').classList.add('hidden');
     $('g-fc-state').textContent = 'Done for now';
